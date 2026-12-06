@@ -46,7 +46,10 @@
 }
 \institute[FAST NUCES]{%
   Supervisor: Dr.\ Muhammad Rafi\\[4pt]
+  FAST School of Computing\\
+  National University of Computer \& Emerging Sciences, Karachi%
 }
+\date{6 December 2026}
 \titlegraphic{%
   % Replace with your university / project logo if available
   % \includegraphics[height=1.2cm]{logo.png}
@@ -239,46 +242,40 @@ Docker Compose deployment on Windows / Linux x64}
 % ================================================================
 
 \begin{frame}{Component A: Template Handling (Solves P1)}
-
 \begin{columns}[T,onlytextwidth]
-
 \column{0.52\textwidth}
-
 \textbf{Problem:} Queries hard-coded $\Rightarrow$ template change = code change.
 
 \vspace{4pt}
-
 \textbf{Our approach:}
-\begin{enumerate}
-    \setlength\itemsep{3pt}
-    \item \textbf{Instruction Glossary} -- approved
-          \texttt{(Instruction, Query)} pairs.
-    \item \textbf{MS Word Add-in} -- authors insert
-          standard instructions inside Word.
-    \item \textbf{Deterministic token expansion} --
-          tokens replaced by tested queries.
-    \item \textbf{Instruction Document} per template
-          version maps every fillable unit to a query.
+\begin{enumerate}\setlength\itemsep{3pt}
+  \item \textbf{Instruction Glossary} -- approved
+        \texttt{(Instruction, Query)} pairs.
+  \item \textbf{MS Word Add-in} -- authors insert
+        standard instructions inside Word.
+  \item \textbf{Deterministic token expansion} --
+        tokens replaced by tested queries.
+  \item \textbf{Instruction Document} per template
+        version maps every fillable unit to a query.
 \end{enumerate}
 
-\vspace{2pt}
-
+\vspace{4pt}
 \begin{alertblock}{Key Result}
-    Revised template handled by \textbf{editing the glossary/mapping},
-    \textbf{zero code changes}.
+  Revised template handled by \textbf{editing the glossary/mapping},
+  \textbf{zero code changes}.
 \end{alertblock}
 
 \column{0.45\textwidth}
-\centering
-
-\includegraphics[
-    width=\linewidth,
-    height=0.8\textheight,
-    keepaspectratio
-]{images/anchor.jpeg}
-
+% Replace with your add-in screenshot
+% \includegraphics[width=\textwidth]{figures/addin.png}
+\begin{block}{Word Add-in Task Pane}
+  \centering
+  \fbox{\parbox{0.9\textwidth}{\centering\vspace{1.2cm}
+    \textit{[Insert Figure 8 from report:\\
+    Word add-in task pane screenshot]}
+  \vspace{1.2cm}}}
+\end{block}
 \end{columns}
-
 \end{frame}
 
 % ================================================================
@@ -483,132 +480,275 @@ Docker Compose deployment on Windows / Linux x64}
 \end{frame}
 
 % ================================================================
-%  SLIDE 12 – RESULTS: GENERATION + DIAGNOSTICS
+%  SLIDE 12 – FROM VANILLA RAG TO SELF-CORRECTIVE RAG
 % ================================================================
-\begin{frame}{Results -- Generation \& Diagnostics}
+\begin{frame}{From Vanilla RAG to Self-Corrective RAG}
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=fastblue, rounded corners=3pt, minimum width=1.9cm,
+              minimum height=0.95cm, align=center, font=\scriptsize\bfseries,
+              fill=accent!10},
+  bad/.style={box, draw=badred, fill=badred!10},
+  ok/.style={box, draw=goodgreen, fill=goodgreen!15},
+  arr/.style={-{Stealth[length=4pt]}, thick, fastblue},
+  num/.style={circle, fill=accent, text=white, inner sep=1.4pt,
+              font=\tiny\bfseries},
+  lab/.style={font=\small\bfseries, anchor=west}
+]
+  % --- Vanilla row ---
+  \node[lab, text=badred] at (0,0.85) {Vanilla RAG (baseline)};
+  \node[box] (v1) at (0.95,0) {Retrieve\\top-$k$ chunks};
+  \node[box] (v2) at (3.30,0) {Generate\\answer};
+  \node[bad] (v3) at (5.65,0) {Answer\\\textit{(never checked)}};
+  \draw[arr] (v1) -- (v2);
+  \draw[arr] (v2) -- (v3);
+  \node[font=\scriptsize\itshape, text=badred, anchor=west, text width=6.3cm]
+       at (6.95,0) {Noisy evidence, invented values and ``not in the documents'' all go unnoticed.};
+
+  % --- Self-corrective row ---
+  \node[lab, text=goodgreen!60!black] at (0,-1.2) {Self-Corrective RAG (ours)};
+  \node[box] (s1) at (0.95,-2.15) {Hybrid retrieve\\+ rerank};
+  \node[box] (s2) at (3.30,-2.15) {Grade\\the evidence};
+  \node[box] (s3) at (5.65,-2.15) {Refine or\\rewrite query};
+  \node[box] (s4) at (8.00,-2.15) {Generate\\answer};
+  \node[box] (s5) at (10.35,-2.15) {Self-critique\\each statement};
+  \node[ok]  (s6) at (12.70,-2.15) {Verify, flag\\or abstain};
+  \draw[arr] (s1) -- (s2);
+  \draw[arr] (s2) -- (s3);
+  \draw[arr] (s3) -- (s4);
+  \draw[arr] (s4) -- (s5);
+  \draw[arr] (s5) -- (s6);
+  \node[num] at (s2.north west) {1};
+  \node[num] at (s3.north west) {2};
+  \node[num] at (s5.north west) {3};
+\end{tikzpicture}
+
+\vspace{8pt}
+\begin{alertblock}{Why it matters in a regulatory dossier}
+  \small
+  \textcolor{accent}{\textbf{1}}~Grade the evidence \quad
+  \textcolor{accent}{\textbf{2}}~Correct it before writing \quad
+  \textcolor{accent}{\textbf{3}}~Critique the output after writing\\[3pt]
+  A wrong dose or an invented code is far worse than an honest
+  ``not found'', so the pipeline \textbf{verifies or abstains}.
+\end{alertblock}
+\end{frame}
+
+% ================================================================
+%  SLIDE 13 – HOW WE EVALUATED (RAGAS)
+% ================================================================
+\begin{frame}{Evaluating Generation Quality with RAGAS}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}
-\textbf{RAGAS on 62 template queries}\\[4pt]
-\begin{tabular}{l c c}
+\column{0.40\textwidth}
+\begin{block}{Evaluation setup}
+  \small
+  \begin{itemize}\setlength\itemsep{3pt}
+    \item Product: \textbf{Novex Cetirizine Tablet}
+    \item \textbf{62 template queries} (SPC, RMS, PSUR)
+    \item \textbf{4 chunks} retrieved per query
+    \item A stored \textbf{reference answer} for every query
+    \item Generator: \texttt{gpt-oss-120b} (Groq)
+    \item Judge: \texttt{Qwen2.5-7B-Instruct} (local, Ollama)
+  \end{itemize}
+\end{block}
+
+\column{0.57\textwidth}
+\textbf{Three RAGAS metrics}\\[4pt]
+\small
+\begin{tabular}{@{}>{\RaggedRight\arraybackslash}p{2.2cm}
+                  >{\RaggedRight\arraybackslash}p{3.0cm}
+                  >{\RaggedRight\arraybackslash}p{2.4cm}@{}}
   \toprule
-  \textbf{Metric} & \textbf{Score} & \textbf{Floor}\\
+  \textbf{Metric} & \textbf{Question it answers} & \textbf{Guards against}\\
   \midrule
-  Faithfulness        & \textcolor{goodgreen}{\textbf{0.892}} & 0.89\\
-  Factual correctness & 0.742 & 0.74\\
-  Answer relevancy    & 0.524 & 0.52\\
+  Faithfulness
+    & Is every statement backed by the retrieved evidence?
+    & Hallucination\\[5pt]
+  Factual correctness
+    & Does the answer match the reference answer?
+    & Wrong facts\\[5pt]
+  Answer relevancy
+    & Does the answer address the query asked?
+    & Off-topic or incomplete answers\\
   \bottomrule
 \end{tabular}
 
-\vspace{8pt}
-{\small Judge: Qwen2.5-7B-Instruct (local).\\
-Generator: gpt-oss-120b via Groq.\\
-Scores are \textit{comparative indicators}, not absolute claims.}
-
-\column{0.50\textwidth}
-\textbf{6 defects found \& corrected}\\[4pt]
-\small
-\begin{enumerate}\setlength\itemsep{3pt}
-  \item Whole description list passed instead of single unit.
-  \item Evidence-grade thresholds uncalibrated for sigmoid scores.
-  \item Knowledge refinement silently skipped.
-  \item Cross-formulation leakage (syrup $\to$ tablet).
-  \item ATC code hallucinated (not in corpus).
-  \item Repetition within one answer.
-\end{enumerate}
-
 \vspace{6pt}
-\begin{alertblock}{Key Insight}
-  \scriptsize
-  Some reference values are \textbf{absent from the corpus}
-  $\Rightarrow$ ceiling on factual correctness until corpus is extended
-  or the unit correctly \textbf{abstains}.
-\end{alertblock}
+{\footnotesize\color{gray}RAGAS: open-source framework that uses an LLM as the judge.}
 \end{columns}
 \end{frame}
 
 % ================================================================
-%  SLIDE 13 – METHODOLOGY: ITERATIONS
+%  SLIDE 14 – RESULTS: GENERATION
 % ================================================================
-\begin{frame}{Methodology: Prototype-Driven Iterations}
-\small
-Four candidate mechanisms for template handling were \textbf{built and assessed}:
+\begin{frame}{Results -- Generation Quality (RAGAS, 62 queries)}
+\centering
+\vspace{2pt}
+\begin{minipage}[t]{0.32\textwidth}
+  \begin{beamercolorbox}[rounded=true,center,wd=\linewidth,sep=6pt]{block title}
+    {\Large\bfseries 0.892}\\[2pt]
+    {\small Faithfulness}\\[1pt]
+    {\footnotesize\color{gray} 9 in 10 statements are\\supported by the evidence}
+  \end{beamercolorbox}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}
+  \begin{beamercolorbox}[rounded=true,center,wd=\linewidth,sep=6pt]{block title}
+    {\Large\bfseries 0.742}\\[2pt]
+    {\small Factual correctness}\\[1pt]
+    {\footnotesize\color{gray} 3 in 4 facts match the\\reference answer}
+  \end{beamercolorbox}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}
+  \begin{beamercolorbox}[rounded=true,center,wd=\linewidth,sep=6pt]{block title}
+    {\Large\bfseries 0.524}\\[2pt]
+    {\small Answer relevancy}\\[1pt]
+    {\footnotesize\color{gray} Weakest score;\\read with care}
+  \end{beamercolorbox}
+\end{minipage}
 
-\vspace{6pt}
-\begin{tabular}{c p{3.2cm} p{4.5cm} p{2.5cm}}
-  \toprule
-  \# & \textbf{Candidate} & \textbf{Assessment} & \textbf{Outcome}\\
-  \midrule
-  1 & Markdown template & Staff can't author in MD; no formatting & \textcolor{badred}{Rejected}\\[3pt]
-  2 & LLM generates query & Rephrased instruction, didn't capture info need & \textcolor{warnamber}{Deferred}\\[3pt]
-  3 & Custom text editor & Duplicated Word functionality & \textcolor{badred}{Rejected}\\[3pt]
-  4 & \textbf{Word add-in + glossary} & Fits author's tool; tested queries & \textcolor{goodgreen}{\textbf{Adopted}}\\
-  \bottomrule
-\end{tabular}
-
-\vspace{10pt}
-\begin{block}{Process}
-  \centering
-  \textbf{Explore} $\to$ \textbf{Evaluate on real data} $\to$
-  \textbf{Decide (adopt / reject)} $\to$ \textbf{Consolidate into SRS}
+\vspace{8pt}
+\begin{block}{How to read these scores}
+  \footnotesize
+  \begin{itemize}\setlength\itemsep{2pt}
+    \item \textbf{Grounding is the strongest result:}
+          generated statements are largely backed by the retrieved evidence.
+    \item \textbf{Answer relevancy is partly a metric artefact:}
+          RAGAS regenerates questions from the answer, so template-style
+          answers and abstentions can lower it.
+    \item \textbf{Baselines, not final claims:} one product, 75 chunks, a 7B judge.
+          FYP-II floors: 0.89 / 0.74 / 0.52.
+  \end{itemize}
 \end{block}
 \end{frame}
 
 % ================================================================
-%  SLIDE 14 – FYP-II PLAN
+%  SLIDE 15 – DIAGNOSTICS
 % ================================================================
-\begin{frame}{FYP-II Plan (18 weeks)}
-\centering
+\begin{frame}{Diagnostics -- What the Scores Told Us}
+\begin{columns}[T,onlytextwidth]
+\column{0.50\textwidth}
+\textbf{Error analysis $\Rightarrow$ 6 defects found \& corrected}\\[4pt]
 \small
-\begin{tabular}{c l l c}
-  \toprule
-  \textbf{WBS} & \textbf{Work Package} & \textbf{Owner} & \textbf{Weeks}\\
-  \midrule
-  2.1 & Baseline, environment, open issues & Farhan & 1--3\\
-  2.2 & SharePoint sync + doc processing & Aliyan & 3--6\\
-  2.3 & Template, glossary, Word add-in & Ibtesam & 5--8\\
-  2.4 & RAG pipeline: retrieval, verification & Farhan & 7--12\\
-  2.5 & Static, PSUR, Module 4/5, export & Aliyan & 10--14\\
-  2.6 & Integration \& resilience testing & All & 12--14\\
-  2.7 & Ablation, token cost, SUS, expert review & Farhan & 14--16\\
-  2.8 & Final report \& demonstration & All & 16--18\\
-  \bottomrule
-\end{tabular}
+\begin{enumerate}\setlength\itemsep{3pt}
+  \item Whole description list passed instead of a single unit
+  \item Evidence-grade thresholds not calibrated
+  \item Refinement step silently skipped
+  \item Cross-formulation leakage (syrup $\to$ tablet)
+  \item ATC code hallucinated (not in the corpus)
+  \item Repetition within one answer
+\end{enumerate}
 
-\vspace{8pt}
-{\footnotesize
-\textbf{Key milestones:}
-M1\,Baseline fixed (W3) $\to$
-M2\,Sync working (W6) $\to$
-M3\,Template no-code (W8) $\to$
-M4\,Verified gen (W12) $\to$
-M5\,Existing fns (W14) $\to$
-M6\,Integration (W14) $\to$
-M7\,Evaluation (W16) $\to$
-M8\,Closure (W18)}
+\column{0.47\textwidth}
+\begin{alertblock}{Key insight}
+  \small
+  Some reference values are \textbf{absent from the corpus}.
+  This caps factual correctness unless the unit correctly
+  \textbf{abstains} or the corpus is extended.
+\end{alertblock}
+
+\begin{block}{Limits \& next evidence}
+  \footnotesize
+  \begin{itemize}\setlength\itemsep{2pt}
+    \item One product, 75 chunks, 7B judge
+    \item FYP-II: more products, stronger judge, and an ablation of
+          vanilla vs.\ corrective RAG
+  \end{itemize}
+\end{block}
+\end{columns}
 \end{frame}
 
 % ================================================================
-%  SLIDE 15 – CONCLUSION
+%  SLIDE 16 – LIVE DEMO VIDEO
 % ================================================================
-\begin{frame}{Conclusion}
-\begin{itemize}\setlength\itemsep{8pt}
-  \item Five deficiencies of the baseline identified and addressed
-        with six measurable objectives.
-  \item Template-to-query mapping moved \textbf{out of code, into data}
-        (glossary + Word add-in).
-  \item Structure-preserving retrieval \textbf{already exceeds}
-        its target on the pilot corpus.
-  \item Evidence-checked generation reaches
-        \textbf{Faithfulness 0.892}; six correctable defects identified.
-  \item What remains is \textbf{implementation and measurement},
-        not definition.
-  \item On the evidence of FYP-I, all objectives are
-        \textbf{achievable within 18 weeks}.
+\begin{frame}[plain]
+\centering
+\vfill
+{\Huge\bfseries\color{fastblue} Live Demo}\\[10pt]
+{\large System walkthrough -- about 3 minutes}\\[16pt]
+% Keep demo.mp4 in the same folder as this PDF. Click the box to play it
+% in the default video player (works in Adobe Acrobat, Foxit, Okular).
+\href{run:demo.mp4}{%
+  \fbox{\parbox{0.55\textwidth}{\centering\vspace{1.0cm}
+    {\fontsize{36}{40}\selectfont\color{accent}\faPlayCircle}\\[6pt]
+    {\large\bfseries Click to play \texttt{demo.mp4}}
+  \vspace{1.0cm}}}}\\[10pt]
+{\footnotesize\color{gray}If the video does not open, play demo.mp4 from the same folder.}
+\vfill
+\end{frame}
+
+% ================================================================
+%  SLIDE 17 – FYP-II ROADMAP: KEY DIRECTIONS
+% ================================================================
+\begin{frame}{FYP-II Roadmap -- Key Directions}
+\small
+\begin{columns}[T,onlytextwidth]
+\column{0.485\textwidth}
+\begin{block}{\faFileWord\;1. Real-world template ingestion}
+  Test the \textbf{MS Word add-in} on real, raw regulatory templates and
+  collect \textbf{end-user feedback} from Regulatory Affairs staff.\\[2pt]
+  {\footnotesize\color{gray}Target: $\geq$90\% of units resolved on 3 revised templates}
+\end{block}
+
+\begin{block}{\faTachometerAlt\;3. Latency \& performance}
+  Profile every stage; cache, batch, and skip the heavy path for easy lookups.\\[2pt]
+  {\footnotesize\color{gray}Targets: retrieval $<$500\,ms; 12-section SPC $<$60\,min}
+\end{block}
+
+\column{0.485\textwidth}
+\begin{block}{\faRobot\;2. Agentic RAG}
+  A retrieval agent plans each unit: rewrites queries, picks the cheapest
+  effective strategy, and re-retrieves when evidence is weak.\\[2pt]
+  {\footnotesize\color{gray}Goal: higher factual correctness and completeness}
+\end{block}
+
+\begin{block}{\faLock\;4. Free open-source LLM}
+  Run a local open-source model: lower cost, and document text stays
+  on Herbion's premises.\\[2pt]
+  {\footnotesize\color{gray}Condition: RAGAS scores stay at or above today's baseline}
+\end{block}
+\end{columns}
+\end{frame}
+
+% ================================================================
+%  SLIDE 18 – FYP-II: OTHER PLANNED STEPS
+% ================================================================
+\begin{frame}{FYP-II -- Other Planned Steps}
+\small
+\begin{itemize}\setlength\itemsep{6pt}
+  \item \textbf{Validate on real Herbion data:} more products, more queries,
+        larger annotated test sets.
+  \item \textbf{Rigorous evaluation:} ablation study (vanilla vs.\ corrective RAG,
+        one component at a time), token-cost comparison, and a stronger judge
+        checked against human labels.
+  \item \textbf{User validation:} review by Herbion's regulatory experts and a
+        usability survey (SUS $\geq$ 70).
+  \item \textbf{Review \& traceability interface:} confidence badge, source panel
+        and review queue for flagged units.
+  \item \textbf{Complete the platform:} bring static generation, PSUR, Module 4/5
+        and export into the new pipeline, with role-based access and an audit log.
+  \item \textbf{Stretch goal:} automatic SharePoint sync, once Herbion IT
+        approves access.
 \end{itemize}
 \end{frame}
 
 % ================================================================
-%  SLIDE 16 – THANK YOU / Q&A
+%  SLIDE 19 – CONCLUSION
+% ================================================================
+\begin{frame}{Conclusion}
+\begin{itemize}\setlength\itemsep{8pt}
+  \item The pipeline moved from \textbf{vanilla RAG} to \textbf{self-corrective RAG}:
+        grade the evidence, correct it, critique the output, or abstain.
+  \item On 62 template queries: \textbf{faithfulness 0.892},
+        factual correctness 0.742, answer relevancy 0.524 -- our measured baselines.
+  \item Error analysis found and fixed \textbf{six defects}; the remaining gap is
+        largely about corpus coverage and measurement quality.
+  \item \textbf{FYP-II:} real templates with user feedback, agentic RAG,
+        lower latency, a local open-source LLM, and a broader, more rigorous evaluation.
+\end{itemize}
+\end{frame}
+
+% ================================================================
+%  SLIDE 20 – THANK YOU / Q&A
 % ================================================================
 \begin{frame}[plain]
 \centering
