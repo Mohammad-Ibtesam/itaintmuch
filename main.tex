@@ -46,10 +46,7 @@
 }
 \institute[FAST NUCES]{%
   Supervisor: Dr.\ Muhammad Rafi\\[4pt]
-  FAST School of Computing\\
-  National University of Computer \& Emerging Sciences, Karachi%
 }
-\date{6 December 2026}
 \titlegraphic{%
   % Replace with your university / project logo if available
   % \includegraphics[height=1.2cm]{logo.png}
@@ -242,40 +239,46 @@ Docker Compose deployment on Windows / Linux x64}
 % ================================================================
 
 \begin{frame}{Component A: Template Handling (Solves P1)}
+
 \begin{columns}[T,onlytextwidth]
+
 \column{0.52\textwidth}
+
 \textbf{Problem:} Queries hard-coded $\Rightarrow$ template change = code change.
 
 \vspace{4pt}
+
 \textbf{Our approach:}
-\begin{enumerate}\setlength\itemsep{3pt}
-  \item \textbf{Instruction Glossary} -- approved
-        \texttt{(Instruction, Query)} pairs.
-  \item \textbf{MS Word Add-in} -- authors insert
-        standard instructions inside Word.
-  \item \textbf{Deterministic token expansion} --
-        tokens replaced by tested queries.
-  \item \textbf{Instruction Document} per template
-        version maps every fillable unit to a query.
+\begin{enumerate}
+    \setlength\itemsep{3pt}
+    \item \textbf{Instruction Glossary} -- approved
+          \texttt{(Instruction, Query)} pairs.
+    \item \textbf{MS Word Add-in} -- authors insert
+          standard instructions inside Word.
+    \item \textbf{Deterministic token expansion} --
+          tokens replaced by tested queries.
+    \item \textbf{Instruction Document} per template
+          version maps every fillable unit to a query.
 \end{enumerate}
 
-\vspace{4pt}
+\vspace{2pt}
+
 \begin{alertblock}{Key Result}
-  Revised template handled by \textbf{editing the glossary/mapping},
-  \textbf{zero code changes}.
+    Revised template handled by \textbf{editing the glossary/mapping},
+    \textbf{zero code changes}.
 \end{alertblock}
 
 \column{0.45\textwidth}
-% Replace with your add-in screenshot
-% \includegraphics[width=\textwidth]{figures/addin.png}
-\begin{block}{Word Add-in Task Pane}
-  \centering
-  \fbox{\parbox{0.9\textwidth}{\centering\vspace{1.2cm}
-    \textit{[Insert Figure 8 from report:\\
-    Word add-in task pane screenshot]}
-  \vspace{1.2cm}}}
-\end{block}
+\centering
+
+\includegraphics[
+    width=\linewidth,
+    height=0.8\textheight,
+    keepaspectratio
+]{images/anchor.jpeg}
+
 \end{columns}
+
 \end{frame}
 
 % ================================================================
