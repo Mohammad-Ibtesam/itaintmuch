@@ -1,0 +1,624 @@
+% !TEX program = xelatex
+\documentclass[aspectratio=169, 11pt]{beamer}
+
+% ── Theme & Colours ──────────────────────────────────────────────
+\usetheme{Madrid}
+\usecolortheme{whale}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\setbeamertemplate{itemize items}[circle]
+\setbeamercolor{block title}{bg=structure.fg!15,fg=structure.fg!80!black}
+\setbeamercolor{block body}{bg=structure.fg!5}
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+
+% ── Packages ─────────────────────────────────────────────────────
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc}
+\usepackage{hyperref}
+\usepackage{multicol}
+\usepackage{ragged2e}
+\usepackage{fontawesome5}
+
+% ── Colours ──────────────────────────────────────────────────────
+\definecolor{fastblue}{HTML}{1B3A5C}
+\definecolor{accent}{HTML}{2980B9}
+\definecolor{goodgreen}{HTML}{27AE60}
+\definecolor{warnamber}{HTML}{F39C12}
+\definecolor{badred}{HTML}{E74C3C}
+\definecolor{lightgray}{HTML}{F4F6F7}
+
+\setbeamercolor{structure}{fg=fastblue}
+\setbeamercolor{frametitle}{fg=fastblue}
+\setbeamercolor{title}{fg=white,bg=fastblue}
+\setbeamercolor{block title}{bg=accent!20,fg=fastblue}
+
+% ── Metadata ─────────────────────────────────────────────────────
+\title[ACDGS]{Autonomous Compliance Document\\Generation System}
+\subtitle{for Herbion (Private) Limited}
+\author[Ibtesam, Aliyan, Farhan]{%
+  Mohammad Ibtesam Khan \;(23K-0738)\\
+  Aliyan Navaid \;(23K-0686)\\
+  Syed Farhan Ali \;(23K-0862)%
+}
+\institute[FAST NUCES]{%
+  Supervisor: Dr.\ Muhammad Rafi\\[4pt]
+  FAST School of Computing\\
+  National University of Computer \& Emerging Sciences, Karachi%
+}
+\date{6 December 2026}
+\titlegraphic{%
+  % Replace with your university / project logo if available
+  % \includegraphics[height=1.2cm]{logo.png}
+}
+
+% ── Helper commands ──────────────────────────────────────────────
+\newcommand{\gap}[2]{%
+  \textcolor{badred}{\textbf{#1}}\;--\;#2%
+}
+\newcommand{\obj}[2]{%
+  \textcolor{accent}{\textbf{#1}}\;--\;#2%
+}
+\newcommand{\metricbox}[3]{%
+  \begin{beamercolorbox}[rounded=true,center,wd=0.30\textwidth,sep=6pt]{block title}
+    {\Large\bfseries #1}\\[2pt]
+    {\small #2}\\[1pt]
+    {\footnotesize\color{gray} #3}
+  \end{beamercolorbox}%
+}
+
+\begin{document}
+
+% ================================================================
+%  SLIDE 1 – TITLE
+% ================================================================
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+% ================================================================
+%  SLIDE 2 – THE DOMAIN PROBLEM
+% ================================================================
+\begin{frame}{The Domain: Pharmaceutical Regulatory Dossiers}
+\begin{columns}[T,onlytextwidth]
+\column{0.55\textwidth}
+\begin{itemize}\setlength\itemsep{8pt}
+  \item Before a medicine can be sold in a new country, the
+        manufacturer must submit a \textbf{registration dossier}
+        in the \textbf{ICH Common Technical Document (CTD)} format.
+  \item Contains structured documents:
+        \begin{itemize}
+          \item Summary of Product Characteristics (SPC)
+          \item Periodic Safety Update Report (PSUR)
+          \item Module 4 \& 5 study reports
+        \end{itemize}
+  \item Prepared \textbf{by hand} by Regulatory Affairs specialists.
+\end{itemize}
+
+\column{0.42\textwidth}
+\begin{block}{At Herbion}
+  \centering
+  {\Large\bfseries\color{badred} 5--6 months}\\[4pt]
+  per dossier, several experts\\[6pt]
+  {\small Delays in dossier preparation\\= delays in \textbf{market access}.}
+\end{block}
+\end{columns}
+\end{frame}
+
+% ================================================================
+%  SLIDE 3 – WHAT EXISTS & THE 5 GAPS
+% ================================================================
+\begin{frame}{Existing System at Herbion \& Its Gaps}
+\small
+Herbion already uses a basic RAG system that fills \textbf{fixed templates}.
+We identified \textbf{five deficiencies}:
+
+\vspace{6pt}
+\begin{enumerate}\setlength\itemsep{5pt}
+  \item \gap{P1}{\textbf{Rigid templates.}
+        Queries hard-coded; a revised template breaks the pipeline.}
+  \item \gap{P2}{\textbf{Manual upload.}
+        Source documents uploaded by hand; changes go unnoticed.}
+  \item \gap{P3}{\textbf{Weak chunking.}
+        Fixed-size chunks ignore headings; short facts lose meaning.}
+  \item \gap{P4}{\textbf{No verification.}
+        Single retrieve-then-generate pass; unsupported text can appear.}
+  \item \gap{P5}{\textbf{No review guidance \& high cost.}
+        Reviewers can't tell which units are risky; every draft hits a paid LLM.}
+\end{enumerate}
+\end{frame}
+
+% ================================================================
+%  SLIDE 4 – OBJECTIVES
+% ================================================================
+\begin{frame}{Project Objectives}
+\small
+\begin{enumerate}\setlength\itemsep{5pt}
+  \item \obj{O1}{Handle a \textbf{revised template with no code change}
+        ($\geq$90\% units resolved on 3 variants).}
+  \item \obj{O2}{Keep sources current via \textbf{SharePoint sync}
+        ($\leq$15\,min propagation).}
+  \item \obj{O3}{Maintain retrieval quality with \textbf{hierarchical + contextual
+        chunking, hybrid search, reranking}
+        (Recall@5 $\geq$ 0.95, MRR@5 $\geq$ 0.95).}
+  \item \obj{O4}{\textbf{Never show unverified text as verified}
+        (Self-RAG check + guardrails; Faithfulness $\geq$ 0.89).}
+  \item \obj{O5}{Give every unit a \textbf{confidence score \& sources};
+        reduce external LLM tokens.}
+  \item \obj{O6}{Keep \textbf{existing functions} working
+        (static gen, PSUR, Module 4/5, export).}
+\end{enumerate}
+\end{frame}
+
+% ================================================================
+%  SLIDE 5 – SOLUTION OVERVIEW
+% ================================================================
+\begin{frame}{Proposed Solution -- Big Picture}
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=fastblue, rounded corners=4pt, minimum width=3.2cm,
+              minimum height=1.1cm, align=center, font=\small\bfseries,
+              fill=accent!10},
+  arr/.style={-{Stealth[length=5pt]}, thick, fastblue},
+  lbl/.style={font=\scriptsize\itshape, text=gray}
+]
+  % Row 1
+  \node[box] (sp)  at (0,0)    {SharePoint\\Sync};
+  \node[box] (up)  at (3.8,0)  {Manual\\Upload};
+  \node[box] (ocr) at (7.6,0)  {OCR +\\Extraction};
+
+  % Row 2
+  \node[box] (chk) at (0,-2)   {Hierarchical\\Chunking};
+  \node[box] (ctx) at (3.8,-2) {Contextual\\Enrichment};
+  \node[box] (idx) at (7.6,-2) {Dense + BM25\\Indexing};
+
+  % Row 3
+  \node[box] (tmpl) at (0,-4)  {Word Add-in\\+ Glossary};
+  \node[box] (ret)  at (3.8,-4){Hybrid Retrieval\\+ Reranking};
+  \node[box] (gen)  at (7.6,-4){Self-RAG\\Verification};
+
+  % Row 4
+  \node[box] (rev)  at (1.9,-6){Confidence \&\\Review Queue};
+  \node[box] (exp)  at (5.7,-6){CTD Export\\+ Audit Log};
+
+  % Arrows
+  \draw[arr] (sp)  -- (chk);
+  \draw[arr] (up)  -- (ctx);
+  \draw[arr] (ocr) -- (idx);
+  \draw[arr] (chk) -- (ret);
+  \draw[arr] (ctx) -- (ret);
+  \draw[arr] (idx) -- (ret);
+  \draw[arr] (tmpl) -- (ret);
+  \draw[arr] (ret) -- (gen);
+  \draw[arr] (gen) -- (rev);
+  \draw[arr] (rev) -- (exp);
+\end{tikzpicture}
+
+\vspace{4pt}
+{\footnotesize\color{gray}
+Three-tier stack: React SPA $\mid$ FastAPI backend $\mid$ ChromaDB + Redis + BM25}
+\end{frame}
+
+% ================================================================
+%  SLIDE 6 – SYSTEM ARCHITECTURE
+% ================================================================
+\begin{frame}{System Architecture}
+\centering
+% Replace with your actual architecture figure
+% \includegraphics[width=0.92\textwidth]{figures/architecture.png}
+
+\begin{tikzpicture}[
+  layer/.style={draw=fastblue, rounded corners=3pt, minimum width=10cm,
+                minimum height=1.4cm, align=center, font=\small\bfseries},
+  arr/.style={-{Stealth[length=5pt]}, thick, fastblue}
+]
+  \node[layer, fill=accent!15] (ui)   at (0,0)
+    {React SPA \;(Dashboard, Viewer, Review Queue, Template Manager)};
+  \node[layer, fill=accent!25] (api)  at (0,-2)
+    {FastAPI Backend \;(Generation, Retrieval, Verification, Export)};
+  \node[layer, fill=accent!35] (data) at (0,-4)
+    {ChromaDB \;\;$\mid$\;\; BM25 Index \;\;$\mid$\;\; Redis \;\;$\mid$\;\; File System};
+
+  \draw[arr] (ui)   -- (api);
+  \draw[arr] (api)  -- (data);
+
+  % External
+  \node[draw=gray, dashed, rounded corners=2pt, font=\scriptsize,
+        minimum width=2.8cm, align=center] (ext) at (6.5,-2)
+    {Ollama, Groq,\\Azure OpenAI,\\Chandra OCR,\\PubMed / Crossref};
+  \draw[arr, dashed, gray] (api) -- (ext);
+\end{tikzpicture}
+
+\vspace{4pt}
+{\footnotesize\color{gray}
+Docker Compose deployment on Windows / Linux x64}
+\end{frame}
+
+% ================================================================
+%  SLIDE 7 – COMPONENT A: TEMPLATE HANDLING
+% ================================================================
+
+\begin{frame}{Component A: Template Handling (Solves P1)}
+\begin{columns}[T,onlytextwidth]
+\column{0.52\textwidth}
+\textbf{Problem:} Queries hard-coded $\Rightarrow$ template change = code change.
+
+\vspace{4pt}
+\textbf{Our approach:}
+\begin{enumerate}\setlength\itemsep{3pt}
+  \item \textbf{Instruction Glossary} -- approved
+        \texttt{(Instruction, Query)} pairs.
+  \item \textbf{MS Word Add-in} -- authors insert
+        standard instructions inside Word.
+  \item \textbf{Deterministic token expansion} --
+        tokens replaced by tested queries.
+  \item \textbf{Instruction Document} per template
+        version maps every fillable unit to a query.
+\end{enumerate}
+
+\vspace{4pt}
+\begin{alertblock}{Key Result}
+  Revised template handled by \textbf{editing the glossary/mapping},
+  \textbf{zero code changes}.
+\end{alertblock}
+
+\column{0.45\textwidth}
+% Replace with your add-in screenshot
+% \includegraphics[width=\textwidth]{figures/addin.png}
+\begin{block}{Word Add-in Task Pane}
+  \centering
+  \fbox{\parbox{0.9\textwidth}{\centering\vspace{1.2cm}
+    \textit{[Insert Figure 8 from report:\\
+    Word add-in task pane screenshot]}
+  \vspace{1.2cm}}}
+\end{block}
+\end{columns}
+\end{frame}
+
+% ================================================================
+%  SLIDE 8 – COMPONENT B: CHUNKING & INDEXING
+% ================================================================
+\begin{frame}{Component B: Chunking \& Indexing (Solves P3)}
+\begin{columns}[T,onlytextwidth]
+\column{0.52\textwidth}
+\textbf{Problem:} Fixed-size chunks split headings, tables, short facts.
+
+\vspace{6pt}
+\textbf{Our approach:}
+\begin{itemize}\setlength\itemsep{4pt}
+  \item \textbf{Hierarchical chunking} along headings;
+        stores heading path, level, parent/prev/next links.
+  \item \textbf{Table integrity}: each table stays in one chunk
+        with structured rows.
+  \item \textbf{Contextual retrieval}: a generated sentence
+        places each chunk in its document before indexing.
+  \item \textbf{Dual indexing}: dense (nomic-embed-text)
+        + BM25 keyword index.
+\end{itemize}
+
+\column{0.45\textwidth}
+\begin{block}{Pilot Corpus -- Novex Cetirizine Tablet}
+  \centering
+  \small
+  \begin{tabular}{lr}
+    \toprule
+    Source files & 3 \\
+    Total chunks & \textbf{75} \\
+    Level 1 / Level 2 & 11 / 64 \\
+    With parent link & 62 \\
+    Containing tables & 6 \\
+    Avg.\ length & 298 chars \\
+    \bottomrule
+  \end{tabular}
+\end{block}
+\end{columns}
+\end{frame}
+
+
+% ================================================================
+% SLIDE 9 – COMPONENT C: GENERATION PIPELINE
+% ================================================================
+\begin{frame}{Component C: Generation Pipeline (Solves P4, P5)}
+\centering
+
+\begin{tikzpicture}[
+  scale=0.86,
+  transform shape,
+  step/.style={
+    draw=fastblue,
+    rounded corners=3pt,
+    minimum width=2.5cm,
+    minimum height=0.85cm,
+    align=center,
+    font=\scriptsize\bfseries,
+    fill=accent!12
+  },
+  dec/.style={
+    diamond,
+    draw=fastblue,
+    aspect=2.2,
+    minimum width=1.8cm,
+    minimum height=1.1cm,
+    align=center,
+    font=\scriptsize,
+    fill=warnamber!15,
+    inner sep=1pt
+  },
+  arr/.style={-{Stealth[length=4pt]},thick,fastblue},
+  lbl/.style={
+    font=\tiny\bfseries,
+    fill=white,
+    inner sep=2pt
+  }
+]
+
+% TOP ROW
+\node[step] (q)   at (0,0)    {Unit Query\\from Glossary};
+\node[step] (hyb) at (3.2,0)  {Hybrid Search\\Dense + BM25};
+\node[step] (rr)  at (6.4,0)  {Cross-Encoder\\Reranking};
+\node[dec]  (gr)  at (9.6,0)  {Evidence\\Grade?};
+
+% MIDDLE ROW
+\node[step] (gen) at (3.2,-2.2) {Local Draft\\(Ollama)};
+\node[step] (sr)  at (6.4,-2.2) {Self-RAG\\Check};
+\node[step] (rw)  at (9.6,-2.2) {Rewrite Query\\(max 2 retries)};
+\node[dec]  (sup) at (0,-2.2)   {Supported?};
+
+% BOTTOM ROW
+\node[step,fill=goodgreen!15] (ok)
+  at (0,-4.1) {\checkmark\;Verified};
+
+\node[step,fill=badred!15] (fl)
+  at (3.2,-4.1) {\faFlag\;Flagged};
+
+% MAIN FLOW
+\draw[arr] (q.east) -- (hyb.west);
+\draw[arr] (hyb.east) -- (rr.west);
+\draw[arr] (rr.east) -- (gr.west);
+
+% EVIDENCE GRADE: STRONG PATH
+\draw[arr] (gr.south) -- (gen.north east)
+  node[pos=0.35,right=2pt,lbl] {strong};
+
+% EVIDENCE GRADE: WEAK PATH
+\draw[arr] (gr.south) -- (rw.north)
+  node[midway,right=4pt,lbl] {weak};
+
+% REWRITE FEEDBACK LOOP
+\draw[arr] (rw.east) -- ++(0.65,0)
+  |- ([yshift=0.35cm]hyb.north)
+  -- (hyb.north);
+
+% GENERATION FLOW
+\draw[arr] (gen.east) -- (sr.west);
+\draw[arr] (sr.west) -- (sup.east);
+
+% SUPPORTED DECISION
+\draw[arr] (sup.south) -- (ok.north)
+  node[midway,left=4pt,lbl] {yes};
+
+\draw[arr] (sup.south east) -- ++(0.35,-0.35)
+  -| (fl.north)
+  node[pos=0.25,above,lbl] {no};
+
+\end{tikzpicture}
+
+\vspace{5pt}
+
+{\small
+\textcolor{goodgreen}{\textbf{Green}} $\geq$0.80 \quad
+\textcolor{warnamber}{\textbf{Amber}} 0.50--0.79 \quad
+\textcolor{badred}{\textbf{Red}} $<$0.50
+\quad$\Rightarrow$\quad Review Queue (lowest confidence first)}
+
+\end{frame}
+
+
+
+
+% ================================================================
+%  SLIDE 10 – DEMO VIDEO
+% ================================================================
+\begin{frame}[plain]
+\centering
+\vfill
+{\Huge\bfseries\color{fastblue} Live Demo}\\[12pt]
+{\large System walkthrough -- 3 minutes}\\[16pt]
+% Embed or link the video
+% \includemedia[width=0.85\textwidth, height=0.55\textheight,
+%   activate=onclick, addresource=demo.mp4]{}{demo.mp4}
+\fbox{\parbox{0.80\textwidth}{\centering\vspace{3cm}
+  \textit{[Play demo.mp4 here]\\
+  (SharePoint sync $\to$ chunking $\to$ template upload $\to$
+   generation $\to$ review queue $\to$ export)}
+\vspace{3cm}}}
+\vfill
+\end{frame}
+
+% ================================================================
+%  SLIDE 11 – RESULTS: RETRIEVAL
+% ================================================================
+\begin{frame}{Results -- Retrieval (20 queries, 75 chunks)}
+\centering
+\vspace{4pt}
+\begin{tabular}{l c c c c c c c}
+  \toprule
+  & \textbf{P@1} & \textbf{P@3} & \textbf{P@5}
+  & \textbf{R@1} & \textbf{R@3} & \textbf{R@5} & \textbf{MRR@5}\\
+  \midrule
+  Result & 0.950 & 0.400 & 0.260
+         & 0.800 & 0.925 & \textcolor{goodgreen}{\textbf{1.000}}
+         & \textcolor{goodgreen}{\textbf{0.963}}\\
+  Target ($\geq$) & -- & -- & --
+         & -- & -- & 0.95 & 0.95\\
+  \bottomrule
+\end{tabular}
+
+\vspace{10pt}
+\begin{columns}[c,onlytextwidth]
+\column{0.48\textwidth}
+\begin{block}{What this means}
+  \small
+  \begin{itemize}
+    \item Every query's supporting passages are in the \textbf{top 5}.
+    \item Ranked at or near position 1.
+    \item P@5 low by construction (few relevant chunks per query).
+  \end{itemize}
+\end{block}
+
+\column{0.48\textwidth}
+\begin{block}{Objective O3}
+  \centering
+  {\Large\color{goodgreen}\checkmark\;\textbf{Already met}}\\[4pt]
+  {\small Recall@5 = 1.000 $\geq$ 0.95\\
+   MRR@5 = 0.963 $\geq$ 0.95}
+\end{block}
+\end{columns}
+\end{frame}
+
+% ================================================================
+%  SLIDE 12 – RESULTS: GENERATION + DIAGNOSTICS
+% ================================================================
+\begin{frame}{Results -- Generation \& Diagnostics}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}
+\textbf{RAGAS on 62 template queries}\\[4pt]
+\begin{tabular}{l c c}
+  \toprule
+  \textbf{Metric} & \textbf{Score} & \textbf{Floor}\\
+  \midrule
+  Faithfulness        & \textcolor{goodgreen}{\textbf{0.892}} & 0.89\\
+  Factual correctness & 0.742 & 0.74\\
+  Answer relevancy    & 0.524 & 0.52\\
+  \bottomrule
+\end{tabular}
+
+\vspace{8pt}
+{\small Judge: Qwen2.5-7B-Instruct (local).\\
+Generator: gpt-oss-120b via Groq.\\
+Scores are \textit{comparative indicators}, not absolute claims.}
+
+\column{0.50\textwidth}
+\textbf{6 defects found \& corrected}\\[4pt]
+\small
+\begin{enumerate}\setlength\itemsep{3pt}
+  \item Whole description list passed instead of single unit.
+  \item Evidence-grade thresholds uncalibrated for sigmoid scores.
+  \item Knowledge refinement silently skipped.
+  \item Cross-formulation leakage (syrup $\to$ tablet).
+  \item ATC code hallucinated (not in corpus).
+  \item Repetition within one answer.
+\end{enumerate}
+
+\vspace{6pt}
+\begin{alertblock}{Key Insight}
+  \scriptsize
+  Some reference values are \textbf{absent from the corpus}
+  $\Rightarrow$ ceiling on factual correctness until corpus is extended
+  or the unit correctly \textbf{abstains}.
+\end{alertblock}
+\end{columns}
+\end{frame}
+
+% ================================================================
+%  SLIDE 13 – METHODOLOGY: ITERATIONS
+% ================================================================
+\begin{frame}{Methodology: Prototype-Driven Iterations}
+\small
+Four candidate mechanisms for template handling were \textbf{built and assessed}:
+
+\vspace{6pt}
+\begin{tabular}{c p{3.2cm} p{4.5cm} p{2.5cm}}
+  \toprule
+  \# & \textbf{Candidate} & \textbf{Assessment} & \textbf{Outcome}\\
+  \midrule
+  1 & Markdown template & Staff can't author in MD; no formatting & \textcolor{badred}{Rejected}\\[3pt]
+  2 & LLM generates query & Rephrased instruction, didn't capture info need & \textcolor{warnamber}{Deferred}\\[3pt]
+  3 & Custom text editor & Duplicated Word functionality & \textcolor{badred}{Rejected}\\[3pt]
+  4 & \textbf{Word add-in + glossary} & Fits author's tool; tested queries & \textcolor{goodgreen}{\textbf{Adopted}}\\
+  \bottomrule
+\end{tabular}
+
+\vspace{10pt}
+\begin{block}{Process}
+  \centering
+  \textbf{Explore} $\to$ \textbf{Evaluate on real data} $\to$
+  \textbf{Decide (adopt / reject)} $\to$ \textbf{Consolidate into SRS}
+\end{block}
+\end{frame}
+
+% ================================================================
+%  SLIDE 14 – FYP-II PLAN
+% ================================================================
+\begin{frame}{FYP-II Plan (18 weeks)}
+\centering
+\small
+\begin{tabular}{c l l c}
+  \toprule
+  \textbf{WBS} & \textbf{Work Package} & \textbf{Owner} & \textbf{Weeks}\\
+  \midrule
+  2.1 & Baseline, environment, open issues & Farhan & 1--3\\
+  2.2 & SharePoint sync + doc processing & Aliyan & 3--6\\
+  2.3 & Template, glossary, Word add-in & Ibtesam & 5--8\\
+  2.4 & RAG pipeline: retrieval, verification & Farhan & 7--12\\
+  2.5 & Static, PSUR, Module 4/5, export & Aliyan & 10--14\\
+  2.6 & Integration \& resilience testing & All & 12--14\\
+  2.7 & Ablation, token cost, SUS, expert review & Farhan & 14--16\\
+  2.8 & Final report \& demonstration & All & 16--18\\
+  \bottomrule
+\end{tabular}
+
+\vspace{8pt}
+{\footnotesize
+\textbf{Key milestones:}
+M1\,Baseline fixed (W3) $\to$
+M2\,Sync working (W6) $\to$
+M3\,Template no-code (W8) $\to$
+M4\,Verified gen (W12) $\to$
+M5\,Existing fns (W14) $\to$
+M6\,Integration (W14) $\to$
+M7\,Evaluation (W16) $\to$
+M8\,Closure (W18)}
+\end{frame}
+
+% ================================================================
+%  SLIDE 15 – CONCLUSION
+% ================================================================
+\begin{frame}{Conclusion}
+\begin{itemize}\setlength\itemsep{8pt}
+  \item Five deficiencies of the baseline identified and addressed
+        with six measurable objectives.
+  \item Template-to-query mapping moved \textbf{out of code, into data}
+        (glossary + Word add-in).
+  \item Structure-preserving retrieval \textbf{already exceeds}
+        its target on the pilot corpus.
+  \item Evidence-checked generation reaches
+        \textbf{Faithfulness 0.892}; six correctable defects identified.
+  \item What remains is \textbf{implementation and measurement},
+        not definition.
+  \item On the evidence of FYP-I, all objectives are
+        \textbf{achievable within 18 weeks}.
+\end{itemize}
+\end{frame}
+
+% ================================================================
+%  SLIDE 16 – THANK YOU / Q&A
+% ================================================================
+\begin{frame}[plain]
+\centering
+\vfill
+{\Huge\bfseries\color{fastblue} Thank You}\\[14pt]
+{\Large Questions?}\\[20pt]
+{\normalsize
+Mohammad Ibtesam Khan \;$\mid$\;
+Aliyan Navaid \;$\mid$\;
+Syed Farhan Ali\\[6pt]
+Supervisor: Dr.\ Muhammad Rafi\\[6pt]
+FAST School of Computing, NUCES Karachi}
+\vfill
+\end{frame}
+
+\end{document}
